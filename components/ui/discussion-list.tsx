@@ -1,15 +1,12 @@
 import { WhatsAppColors } from '@/constants/theme';
-import { discussions } from '@/data/discussions';
-import { useRouter } from 'expo-router';
 import React from 'react';
 import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { discussions } from '../../data/discussions';
+import { formatDate } from '../../utils/index';
 
 export default function Discussions() {
-  const router = useRouter();
-
   return (
     <View style={styles.container}>
-      <Text style={{ color: 'red' }}>Hello Abondance</Text>
       <FlatList
         data={discussions}
         keyExtractor={(item) => item.id}
@@ -23,7 +20,7 @@ export default function Discussions() {
             <View style={styles.textContainer}>
               <View style={styles.row}>
                 <Text style={styles.name}>{item.name}</Text>
-                <Text style={styles.date}>{item.date}</Text>
+                <Text style={styles.date}>{formatDate(item.date)}</Text>
               </View>
               <Text numberOfLines={1} style={styles.message}>
                 {item.lastMessage}
@@ -49,8 +46,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   avatar: {
-    width: 52,
-    height: 52,
+    width: 42,
+    height: 42,
     borderRadius: 26,
     marginRight: 12,
   },
