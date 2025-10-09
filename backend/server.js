@@ -6,6 +6,8 @@ const dotenv = require('dotenv');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const authRoutes = require('./src/routes/authRoutes');
+const chatRoutes = require('./src/routes/chatRoutes');
+const userRoutes = require('./src/routes/userRoutes');
 const { Server: SocketIOServer } = require('socket.io');
 
 const connectDB = require('./src/config/database');
@@ -23,12 +25,20 @@ const io = new SocketIOServer(server, {
 });
 
 // ----------------- Middlewares -----------------
-app.use(cors());
+app.use(
+  cors({
+    origin: ['http://localhost:8081'],
+    credentials: true,
+  })
+);
+
 app.use(helmet());
 app.use(express.json());
 
 app.use(cookieParser());
 app.use('/api/auth', authRoutes);
+app.use('/api/chats', chatRoutes);
+app.use('/api/users', userRoutes);
 
 // ----------------- Routes -----------------
 /**

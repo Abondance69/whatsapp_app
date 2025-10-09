@@ -53,7 +53,6 @@ exports.register = async (req, res) => {
   }
 };
 
-
 // Login
 exports.login = async (req, res) => {
   const { email, password } = req.body;
