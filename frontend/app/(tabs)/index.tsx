@@ -1,11 +1,10 @@
-import { WhatsAppColors } from '@/constants/theme';
-import { discussions } from '@/data/discussions';
-import { formatDate } from '@/utils';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useChats } from '@/hooks/useChat';
-import React, { useState } from 'react';
-import Empty from '@/components/ui/Empty/Empty';
+import { WhatsAppColors } from "@/constants/theme";
+import { formatDate } from "@/utils";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useChats } from "@/hooks/useChat";
+import React, { useState, useMemo } from "react";
+import Empty from "@/components/ui/Empty/Empty";
 import {
   FlatList,
   Image,
@@ -14,27 +13,59 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
+  ActivityIndicator,
+} from "react-native";
 
 export default function DiscussionsScreen() {
   const router = useRouter();
-  const [search, setSearch] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState('Toutes');
+  const [search, setSearch] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState("Toutes");
 
-  const filters = ['Toutes', 'Non lues', 'Favoris', 'Groupes', '+'];
+  const filters = ["Toutes", "Non lues", "Favoris", "Groupes", "+"];
 
   const { data: chats, isLoading, isError } = useChats();
-  console.log("Je suis ici", chats);
 
-  if (isError) {
-    return <Empty title="Une erreur est survenue lors de la récupération des discussions" />;
+  console.log("📩 Chats récupérés :", chats);
+
+  // 🧠 Filtrage local
+  const filteredDiscussions = useMemo(() => {
+    if (!chats) return [];
+    return chats.filter((item: any) =>
+      item?.name?.toLowerCase().includes(search?.toLowerCase())
+    );
+  }, [chats, search]);
+
+  // 🌀 Loading
+  if (isLoading) {
+    return (
+      <View style={styles.loaderContainer}>
+        <ActivityIndicator size="large" color="#25D366" />
+      </View>
+    );
   }
 
+  // ❌ Erreur API
+  if (isError) {
+    return (
+      <Empty title="Une erreur est survenue lors de la récupération des discussions" />
+    );
+  }
 
-  const filteredDiscussions = discussions.filter((item: any) =>
-    item.name.toLowerCase().includes(search.toLowerCase())
-  );
+  // 📭 Aucun chat
+  if (!filteredDiscussions?.length) {
+    return <Empty title="Aucune discussion pour le moment" />;
+  }
 
+  // 🧩 Fonction utilitaire pour extraire les initiales
+  const getInitials = (name: string) => {
+    if (!name) return "?";
+    const parts = name.trim().split(" ");
+    const first = parts[0]?.[0] || "";
+    const last = parts[1]?.[0] || "";
+    return (first + last).toUpperCase();
+  };
+
+  // 💬 Rendu principal
   return (
     <View style={styles.container}>
       {/* 🔍 Barre de recherche */}
@@ -80,17 +111,25 @@ export default function DiscussionsScreen() {
           <TouchableOpacity
             style={styles.item}
             onPress={() =>
-              router.push({ pathname: '/chat/[id]', params: { id: item.id } })
+              router.push({ pathname: "/chat/[id]", params: { id: item.id } })
             }
           >
-            <Image source={{ uri: item.avatar }} style={styles.avatar} />
+            {/* 🧑 Avatar ou Initiales */}
+            {item.avatar ? (
+              <Image source={{ uri: item.avatar }} style={styles.avatar} />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <Text style={styles.initials}>{getInitials(item.name)}</Text>
+              </View>
+            )}
+
             <View style={styles.textContainer}>
               <View style={styles.row}>
                 <Text style={styles.name}>{item.name}</Text>
                 <Text style={styles.date}>{formatDate(item.date)}</Text>
               </View>
               <Text numberOfLines={1} style={styles.message}>
-                {item.lastMessage}
+                {item.lastMessage || "Aucun message pour le moment"}
               </Text>
             </View>
           </TouchableOpacity>
@@ -112,13 +151,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: WhatsAppColors.background,
     paddingHorizontal: 10,
-    borderWidth: 3,
-    borderColor: "green"
+  },
+  loaderContainer: {
+    flex: 1,
+    backgroundColor: WhatsAppColors.background,
+    justifyContent: "center",
+    alignItems: "center",
   },
   searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#202C33',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#202C33",
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 25,
@@ -131,34 +174,34 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   filters: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginTop: 4,
     marginBottom: 12,
   },
   filterButton: {
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#3E4B52',
+    borderColor: "#3E4B52",
     paddingHorizontal: 12,
     paddingVertical: 5,
     marginRight: 8,
   },
   filterText: {
-    color: '#8696A0',
+    color: "#8696A0",
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   activeFilter: {
-    backgroundColor: '#00A884',
-    borderColor: '#00A884',
+    backgroundColor: "#00A884",
+    borderColor: "#00A884",
   },
   activeFilterText: {
-    color: '#fff',
+    color: "#fff",
   },
   item: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 12,
   },
   avatar: {
@@ -167,24 +210,38 @@ const styles = StyleSheet.create({
     borderRadius: 27.5,
     marginRight: 12,
   },
+  avatarPlaceholder: {
+    width: 55,
+    height: 55,
+    borderRadius: 27.5,
+    marginRight: 12,
+    backgroundColor: "#00A884",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  initials: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 18,
+  },
   textContainer: {
     flex: 1,
   },
   row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
   name: {
     color: WhatsAppColors.text,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     fontSize: 16,
   },
   date: {
-    color: '#8696A0',
+    color: "#8696A0",
     fontSize: 13,
   },
   message: {
-    color: '#8696A0',
+    color: "#8696A0",
     marginTop: 2,
     fontSize: 14,
   },
@@ -193,15 +250,15 @@ const styles = StyleSheet.create({
     backgroundColor: WhatsAppColors.border,
   },
   fab: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 40,
     right: 20,
-    backgroundColor: '#00A884',
+    backgroundColor: "#00A884",
     width: 55,
     height: 55,
     borderRadius: 27.5,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     elevation: 5,
   },
 });

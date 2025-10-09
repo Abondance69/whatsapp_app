@@ -4,12 +4,14 @@ import axios from 'axios';
 import Toast from 'react-native-toast-message';
 import { useRouter } from 'expo-router';
 import AuthServices from '@/services/AuthServices';
+import { useAuthStore } from '@/store/authStore';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const setUser = useAuthStore((state: any) => state.setUser);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -22,8 +24,10 @@ export default function LoginScreen() {
       const authServices = new AuthServices();
 
       const res = await authServices.login({ email, password });
+      console.log("Alors", res);
 
       if (res) {
+         setUser(res)
         router.replace('/(tabs)');
 
         Toast.show({

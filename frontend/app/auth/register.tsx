@@ -1,29 +1,28 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import axios from 'axios';
+import AuthServices from '@/services/AuthServices';
 import { useRouter } from 'expo-router';
 
 export default function RegisterScreen() {
-  const [name, setName] = useState('');
+  const [firstname, setFirstname] = useState('');
+  const [lastname, setLastname] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
-    if (!name || !email || !password) {
+    if (!firstname || !lastname || !email || !password) {
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
 
     try {
       setLoading(true);
-      const res = await axios.post('http://localhost:5000/api/auth/register', { name, email, password });
+      const authServices = new AuthServices();
+      authServices.register({ firstname, lastname, email, password });
 
-      if (res.status === 201) {
-        Alert.alert('Success', 'Account created successfully');
-        router.replace('/auth/login');
-      }
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.msg || 'Registration failed');
     } finally {
@@ -33,15 +32,23 @@ export default function RegisterScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Create an Account ✨</Text>
+      <Text style={styles.title}>Créer un compte</Text>
 
       <TextInput
         style={styles.input}
-        placeholder="Full name"
+        placeholder="Prénom"
         placeholderTextColor="#999"
-        value={name}
-        onChangeText={setName}
+        value={firstname}
+        onChangeText={setFirstname}
       />
+      <TextInput
+        style={styles.input}
+        placeholder="Nom"
+        placeholderTextColor="#999"
+        value={lastname}
+        onChangeText={setLastname}
+      />
+
       <TextInput
         style={styles.input}
         placeholder="Email"

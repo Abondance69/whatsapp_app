@@ -25,7 +25,7 @@ export default function DiscussionsScreen() {
   const { data: chats, isLoading, isError } = useChats();
 
   const filteredDiscussions = discussions.filter((item) =>
-    item.name.toLowerCase().includes(search.toLowerCase())
+    item?.name?.toLowerCase().includes(search?.toLowerCase())
   );
 
   return (

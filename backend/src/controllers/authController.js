@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const { Resend } = require('resend');
 require('dotenv').config();
 const s3 = require("../config/r2");
-const { PutObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
+const { PutObjectCommand } = require("@aws-sdk/client-s3");
 const { slugifyFileName } = require('../utils');
 const { generateToken } = require('../services');
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -73,6 +73,7 @@ exports.login = async (req, res) => {
 
     res.status(200).json({
       msg: 'Login successful',
+      token,
       user: {
         id: user._id,
         name: user.name,

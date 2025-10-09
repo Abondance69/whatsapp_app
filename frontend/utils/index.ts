@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 
 // formateur de date
-export function formatDate(dateString: string | null | undefined) {
+export function formatDate(dateString: any) {
   if (!dateString) return '';
 
   const now = new Date();

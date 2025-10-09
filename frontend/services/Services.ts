@@ -1,13 +1,23 @@
-import { config } from "@/config";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { config } from '@/config';
 
 export default class Services {
   baseUrl = config.BACKEND_API_URL;
 
+  async getAuthHeader(): Promise<Record<string, string>> {
+    const token = await AsyncStorage.getItem('auth_token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
   async get(endpoint: string) {
-    const res = await fetch(`${this.baseUrl}/${endpoint}`, {
-      credentials: "include",
-    });
-    if (!res.ok) throw new Error("Erreur GET");
+    const authHeader = await this.getAuthHeader();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...authHeader,
+    };
+
+    const res = await fetch(`${this.baseUrl}/${endpoint}`, { headers });
+    if (!res.ok) throw new Error('Erreur GET');
     return res.json();
   }
 
@@ -15,23 +25,32 @@ export default class Services {
     endpoint: string,
     data: any,
     response = false,
-    withCredentials = false,
-    contentType = "application/json"
+    withAuth = false,
+    contentType = 'application/json'
   ) {
-    const options: any = {
-      method: "POST",
-      body: data instanceof FormData ? data : JSON.stringify(data),
-      ...(withCredentials && { credentials: "include" }),
-    };
+    const headers: Record<string, string> = {};
 
     if (!(data instanceof FormData)) {
-      options.headers = { "Content-Type": contentType };
+      headers['Content-Type'] = contentType;
     }
 
-    const res = await fetch(`${this.baseUrl}/${endpoint}`, options);
+    if (withAuth) {
+      const authHeader = await this.getAuthHeader();
+      Object.assign(headers, authHeader);
+    }
+
+    const res = await fetch(`${this.baseUrl}/${endpoint}`, {
+      method: 'POST',
+      headers: headers as HeadersInit,
+      body: data instanceof FormData ? data : JSON.stringify(data),
+    });
 
     if (response) return res;
-    if (!res.ok) throw new Error("Erreur POST");
+    if (!res.ok) {
+      const errorText = await res.text();
+      throw new Error(`Erreur POST: ${errorText}`);
+    }
+
     return res.json();
   }
 
@@ -39,32 +58,41 @@ export default class Services {
     endpoint: string,
     data: any,
     response = false,
-    withCredentials = true,
-    contentType = "application/json"
+    withAuth = true,
+    contentType = 'application/json'
   ) {
-    const options: any = {
-      method: "PUT",
-      body: data instanceof FormData ? data : JSON.stringify(data),
-      ...(withCredentials && { credentials: "include" }),
-    };
+    const headers: Record<string, string> = { 'Content-Type': contentType };
 
-    if (!(data instanceof FormData)) {
-      options.headers = { "Content-Type": contentType };
+    if (withAuth) {
+      const authHeader = await this.getAuthHeader();
+      Object.assign(headers, authHeader);
     }
 
-    const res = await fetch(`${this.baseUrl}/${endpoint}`, options);
+    const res = await fetch(`${this.baseUrl}/${endpoint}`, {
+      method: 'PUT',
+      headers: headers as HeadersInit,
+      body: data instanceof FormData ? data : JSON.stringify(data),
+    });
 
     if (response) return res;
-    if (!res.ok) throw new Error("Erreur PUT");
+    if (!res.ok) throw new Error('Erreur PUT');
     return res.json();
   }
 
-  async delete(endpoint: string) {
+  async delete(endpoint: string, withAuth = true) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+
+    if (withAuth) {
+      const authHeader = await this.getAuthHeader();
+      Object.assign(headers, authHeader);
+    }
+
     const res = await fetch(`${this.baseUrl}/${endpoint}`, {
-      method: "DELETE",
-      credentials: "include", // si besoin pour DELETE
+      method: 'DELETE',
+      headers: headers as HeadersInit,
     });
-    if (!res.ok) throw new Error("Erreur DELETE");
+
+    if (!res.ok) throw new Error('Erreur DELETE');
     return res.json();
   }
 }
