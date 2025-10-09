@@ -3,7 +3,9 @@ import { discussions } from '@/data/discussions';
 import { formatDate } from '@/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useChats } from '@/hooks/useChat';
 import React, { useState } from 'react';
+import Empty from '@/components/ui/Empty/Empty';
 import {
   FlatList,
   Image,
@@ -21,7 +23,15 @@ export default function DiscussionsScreen() {
 
   const filters = ['Toutes', 'Non lues', 'Favoris', 'Groupes', '+'];
 
-  const filteredDiscussions = discussions.filter((item) =>
+  const { data: chats, isLoading, isError } = useChats();
+  console.log("Je suis ici", chats);
+
+  if (isError) {
+    return <Empty title="Une erreur est survenue lors de la récupération des discussions" />;
+  }
+
+
+  const filteredDiscussions = discussions.filter((item: any) =>
     item.name.toLowerCase().includes(search.toLowerCase())
   );
 

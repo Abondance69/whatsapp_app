@@ -3,6 +3,7 @@ import { discussions } from '@/data/discussions';
 import { formatDate } from '@/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useChats } from '@/hooks/useChat';
 import React, { useState } from 'react';
 import {
   FlatList,
@@ -20,6 +21,8 @@ export default function DiscussionsScreen() {
   const [selectedFilter, setSelectedFilter] = useState('Toutes');
 
   const filters = ['Toutes', 'Non lues', 'Favoris', 'Groupes', '+'];
+
+  const { data: chats, isLoading, isError } = useChats();
 
   const filteredDiscussions = discussions.filter((item) =>
     item.name.toLowerCase().includes(search.toLowerCase())
