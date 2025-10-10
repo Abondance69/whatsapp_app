@@ -1,53 +1,148 @@
-# 📱 WhatsApp Clone
+# 📱 WhatsApp Clone — Projet Full-Stack Mobile
 
-Une application de messagerie instantanée inspirée de **WhatsApp**, développée avec **React Native (Expo)** pour le frontend et **Node.js / Express / MongoDB / Socket.io** pour le backend.
+## Introduction  
 
----
-
-## 🚀 Fonctionnalités principales
-
-- Authentification sécurisée (JWT)
-- Messagerie en temps réel (Socket.io)
-- Envoi de textes, images, vidéos et audios
-- Statuts en ligne / vu / en train d’écrire
-- Interface moderne et responsive
-- Gestion des discussions individuelles
-- Upload des fichiers sur Cloudflare R2
+Ce projet est une **application mobile de messagerie instantanée** inspirée de **WhatsApp**, développée avec **React Native (Expo)** pour le frontend et **Node.js / Express / MongoDB** pour le backend.  
+L’objectif est de permettre à deux utilisateurs de communiquer en **temps réel** via **textes**, **images**, **vidéos** ou **audios**, tout en offrant une interface moderne, fluide et sécurisée.
 
 ---
 
-## 🛠️ Stack technique
+## ⚙️ Technologies utilisées  
 
-### **Frontend**
+| Domaine | Outils |
+|----------|--------|
+| **Frontend** | React Native (Expo), TypeScript, React Query, Context API |
+| **Backend** | Node.js, Express.js, MongoDB |
+| **Temps réel** | Socket.io |
+| **Stockage fichiers** | Cloudflare R2, Multer |
+| **Authentification** | JWT (JSON Web Token) |
+| **Sécurité** | Helmet, CORS, bcryptjs |
 
-- React Native (Expo)
-- TypeScript
-- React Query
-- Context API / Hooks
-- UI inspirée de WhatsApp
+---
+
+## 🧩 Fonctionnement technique  
+
+- **Authentification JWT** : sécurise les routes et vérifie le token à chaque requête.  
+- **Messagerie** : les messages sont échangés en temps réel grâce à **Socket.io**.  
+- **Upload de fichiers** : géré via **Multer** et hébergé sur **Cloudflare R2**.  
+- **Base de données MongoDB** : stocke les utilisateurs, discussions et messages.  
+
+---
+
+## 📁 Structure du projet  
 
 ```bash
-cd frontend
-npm install
-npx expo start
+whatsapp-clone/
+├── backend/
+│   ├── src/
+│   │   ├── config/         → Connexion à MongoDB & Cloudflare R2
+│   │   ├── controllers/    → Logique métier (auth, chat, message)
+│   │   ├── middlewares/    → Authentification, upload, sécurité
+│   │   ├── models/         → Schémas MongoDB (User, Chat, Message)
+│   │   ├── routes/         → Routes API REST
+│   │   ├── sockets/        → Gestion du temps réel (Socket.io)
+│   │   └── app.js / server.js
+│   ├── package.json
+│   └── .env.example
+│
+└── frontend/
+    ├── app/                → Pages principales (Chat, Login, Register)
+    ├── components/         → UI réutilisables (MessageInput, Header, etc.)
+    ├── hooks/              → Hooks personnalisés (useMessage, useAuth)
+    ├── services/           → Services API (MessageServices, AuthServices)
+    ├── constants/          → Thèmes, couleurs, constantes globales
+    ├── utils/              → Fonctions utilitaires (formatDate, helpers)
+    ├── assets/             → Images, icônes, sons
+    ├── App.tsx
+    ├── package.json
+    └── app.json
 ```
-
-### **Backend**
-
-- Node.js / Express
-- MongoDB (Mongoose)
-- Socket.io
-- Multer (upload fichiers)
-- JWT pour l’authentification
 
 ---
 
 ## ⚙️ Installation
 
-### 🔹 Backend
+### 🔹 Prérequis
+
+Avant de démarrer, assure-toi d’avoir installé :
+
+- **Node.js** ≥ 18  
+- **MongoDB** (local ou sur Atlas)  
+- **Expo CLI**  
+
+### 🔹 Étapes  
 
 ```bash
+# 1️Cloner le projet
+url https://github.com/Abondance69/whatsapp_app
+git clone https://github.com/Abondance69/whatsapp-clone.git
+cd whatsapp-clone
+
+# 2️Installer les dépendances
+cd backend && npm install
+cd frontend && npm install
+
+# 3️Créer le fichier .env
+cp backend/.env.example backend/.env
+
+# 4️Lancer le backend
 cd backend
-npm install
 npm run dev
+
+# 5️Lancer le frontend
+cd frontend
+npx expo start
 ```
+
+---
+
+## 🔐 Sécurité & Performance  
+
+- **Helmet** protège les en-têtes HTTP.  
+- **bcryptjs** chiffre les mots de passe.  
+- **CORS** limite les origines autorisées.  
+- **JWT** sécurise les routes et les sessions utilisateur.  
+
+---
+
+## 📈 Bilan et Axes d’amélioration  
+
+Ce projet m’a permis de comprendre **l’écosystème React Native et Node.js**, tout en développant mes compétences en **communication temps réel** et en **architecture full-stack mobile**.
+
+### 🔹 Axes d’amélioration
+
+- Amélioration de l’interface utilisateur (animations, transitions)  
+- Intégration d’un **système de notifications push**  
+- Implémentation des **appels audio/vidéo (WebRTC)**  
+- Optimisation du **cache et des performances globales**  
+
+---
+
+## 🧩 Exemple de configuration `.env.example`
+
+```bash
+# MongoDB
+DB_CLUSTER=mongodb+srv://<username>:<password>@<cluster-url>/<db-name>?retryWrites=true&w=majority
+DB_NAME=whatsapp_clone
+JWT_SECRET_KEY=ton_secret_jwt
+
+# Cloudflare R2
+CLOUDFLARE_ACCOUNT_ID=exemple_account_id
+CLOUDFLARE_ACCESS_KEY_ID=exemple_access_key
+CLOUDFLARE_SECRET_ACCESS_KEY=exemple_secret_key
+CLOUDFLARE_BUCKET=whatsapp-media
+CLOUDFLARE_ENDPOINT=https://exemple_account_id.r2.cloudflarestorage.com
+CLOUDFLARE_PUBLIC_URL=https://pub-exemple_account_id.r2.dev
+
+# Serveur
+PORT=5000
+```
+
+---
+
+## 👨‍💻 Auteur  
+
+Projet réalisé par **Abondance Kazadi**  
+📧 **kazadiabondance@gmail.com**  
+📅 **Année : 2025**  
+📱 **Projet : WhatsApp Clone App**
