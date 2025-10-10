@@ -1,0 +1,53 @@
+# 📱 WhatsApp Clone
+
+Une application de messagerie instantanée inspirée de **WhatsApp**, développée avec **React Native (Expo)** pour le frontend et **Node.js / Express / MongoDB / Socket.io** pour le backend.
+
+---
+
+## 🚀 Fonctionnalités principales
+
+- Authentification sécurisée (JWT)
+- Messagerie en temps réel (Socket.io)
+- Envoi de textes, images, vidéos et audios
+- Statuts en ligne / vu / en train d’écrire
+- Interface moderne et responsive
+- Gestion des discussions individuelles
+- Upload des fichiers sur Cloudflare R2
+
+---
+
+## 🛠️ Stack technique
+
+### **Frontend**
+
+- React Native (Expo)
+- TypeScript
+- React Query
+- Context API / Hooks
+- UI inspirée de WhatsApp
+
+```bash
+cd frontend
+npm install
+npx expo start
+```
+
+### **Backend**
+
+- Node.js / Express
+- MongoDB (Mongoose)
+- Socket.io
+- Multer (upload fichiers)
+- JWT pour l’authentification
+
+---
+
+## ⚙️ Installation
+
+### 🔹 Backend
+
+```bash
+cd backend
+npm install
+npm run dev
+```

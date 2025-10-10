@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Services from '@/services/Services';
 
 export default class AuthServices extends Services {
-  // 🔑 LOGIN
+  // LOGIN
   async login(data: any) {
     try {
       const res = await this.post('auth/login', data, true);
@@ -18,11 +18,16 @@ export default class AuthServices extends Services {
     }
   }
 
-  // 🧍 REGISTER
+  // REGISTER
   async register(data: any) {
     try {
-      const res = await this.post('auth/register', data, true);
-      if (!res.ok) throw new Error('Registration failed');
+      const res = await this.post('auth/register', data, true, true);
+
+      if (!res.ok) {
+        if (res.status === 409)
+          throw new Error("L'utilisateur existe déjà");
+      }
+      
       return await res.json();
     } catch (error) {
       console.error('Erreur lors de la création de l’utilisateur :', error);
@@ -32,19 +37,15 @@ export default class AuthServices extends Services {
 
   async me() {
     try {
-      console.log("Merci");
       const res = await this.get('auth/me');
-      console.log(res);
-
       return res.user;
     } catch (error) {
-      console.log(error);
       console.error('Erreur lors de la récupération du profil :', error);
       throw error;
     }
   }
 
-  // 🚪 LOGOUT
+  // LOGOUT
   async logout() {
     try {
       await AsyncStorage.removeItem('auth_token');

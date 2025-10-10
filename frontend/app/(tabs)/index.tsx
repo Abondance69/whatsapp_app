@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { useChats } from "@/hooks/useChat";
 import React, { useState, useMemo } from "react";
 import Empty from "@/components/ui/Empty/Empty";
+import Logout from "@/components/ui/Logout/Logout";
 import {
   FlatList,
   Image,
@@ -14,20 +15,21 @@ import {
   TouchableOpacity,
   View,
   ActivityIndicator,
+  RefreshControl,
+  Platform,
+  StatusBar,
 } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function DiscussionsScreen() {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("Toutes");
+  const [refreshing, setRefreshing] = useState(false);
 
   const filters = ["Toutes", "Non lues", "Favoris", "Groupes", "+"];
+  const { data: chats, isLoading, isError, refetch } = useChats();
 
-  const { data: chats, isLoading, isError } = useChats();
-
-  console.log("📩 Chats récupérés :", chats);
-
-  // 🧠 Filtrage local
   const filteredDiscussions = useMemo(() => {
     if (!chats) return [];
     return chats.filter((item: any) =>
@@ -35,28 +37,43 @@ export default function DiscussionsScreen() {
     );
   }, [chats, search]);
 
-  // 🌀 Loading
-  if (isLoading) {
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refetch();
+    } catch (error) {
+      console.error("Erreur lors du rafraîchissement:", error);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  if (isLoading && !refreshing) {
     return (
-      <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color="#25D366" />
-      </View>
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color="#25D366" />
+        </View>
+      </SafeAreaView>
     );
   }
 
-  // ❌ Erreur API
   if (isError) {
     return (
-      <Empty title="Une erreur est survenue lors de la récupération des discussions" />
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <Empty title="Une erreur est survenue lors de la récupération des discussions" />
+      </SafeAreaView>
     );
   }
 
-  // 📭 Aucun chat
   if (!filteredDiscussions?.length) {
-    return <Empty title="Aucune discussion pour le moment" />;
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <Empty title="Aucune discussion pour le moment" />
+      </SafeAreaView>
+    );
   }
 
-  // 🧩 Fonction utilitaire pour extraire les initiales
   const getInitials = (name: string) => {
     if (!name) return "?";
     const parts = name.trim().split(" ");
@@ -65,96 +82,104 @@ export default function DiscussionsScreen() {
     return (first + last).toUpperCase();
   };
 
-  // 💬 Rendu principal
   return (
-    <View style={styles.container}>
-      {/* 🔍 Barre de recherche */}
-      <View style={styles.searchContainer}>
-        <Ionicons name="search-outline" size={20} color="#8696A0" />
-        <TextInput
-          placeholder="Rechercher ou démarrer une discussion"
-          placeholderTextColor="#8696A0"
-          style={styles.searchInput}
-          value={search}
-          onChangeText={setSearch}
-        />
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+      <View style={styles.container}>
+        <View style={styles.searchContainer}>
+          <Ionicons name="search-outline" size={20} color="#8696A0" />
+          <TextInput
+            placeholder="Rechercher ou démarrer une discussion"
+            placeholderTextColor="#8696A0"
+            style={styles.searchInput}
+            value={search}
+            onChangeText={setSearch}
+          />
+        </View>
 
-      {/* 🔘 Filtres */}
-      <View style={styles.filters}>
-        {filters.map((filter) => (
-          <TouchableOpacity
-            key={filter}
-            style={[
-              styles.filterButton,
-              selectedFilter === filter && styles.activeFilter,
-            ]}
-            onPress={() => setSelectedFilter(filter)}
-          >
-            <Text
+        <View style={styles.filters}>
+          {filters.map((filter) => (
+            <TouchableOpacity
+              key={filter}
               style={[
-                styles.filterText,
-                selectedFilter === filter && styles.activeFilterText,
+                styles.filterButton,
+                selectedFilter === filter && styles.activeFilter,
               ]}
+              onPress={() => setSelectedFilter(filter)}
             >
-              {filter}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* 💬 Liste des discussions */}
-      <FlatList
-        data={filteredDiscussions}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.item}
-            onPress={() =>
-              router.push({ pathname: "/chat/[id]", params: { id: item.id } })
-            }
-          >
-            {/* 🧑 Avatar ou Initiales */}
-            {item.avatar ? (
-              <Image source={{ uri: item.avatar }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatarPlaceholder}>
-                <Text style={styles.initials}>{getInitials(item.name)}</Text>
-              </View>
-            )}
-
-            <View style={styles.textContainer}>
-              <View style={styles.row}>
-                <Text style={styles.name}>{item.name}</Text>
-                <Text style={styles.date}>{formatDate(item.date)}</Text>
-              </View>
-              <Text numberOfLines={1} style={styles.message}>
-                {item.lastMessage || "Aucun message pour le moment"}
+              <Text
+                style={[
+                  styles.filterText,
+                  selectedFilter === filter && styles.activeFilterText,
+                ]}
+              >
+                {filter}
               </Text>
-            </View>
-          </TouchableOpacity>
-        )}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        contentContainerStyle={{ paddingBottom: 90 }}
-      />
+            </TouchableOpacity>
+          ))}
+        </View>
 
-      {/* 🟢 Bouton flottant */}
-      <TouchableOpacity style={styles.fab}>
-        <Ionicons name="chatbubble-ellipses" size={26} color="#fff" />
-      </TouchableOpacity>
-    </View>
+        <FlatList
+          data={filteredDiscussions}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={styles.item}
+              onPress={() =>
+                router.push({ pathname: "/chat/[id]", params: { id: item.id } })
+              }
+            >
+              {item.avatar ? (
+                <Image source={{ uri: item.avatar }} style={styles.avatar} />
+              ) : (
+                <View style={styles.avatarPlaceholder}>
+                  <Text style={styles.initials}>{getInitials(item.name)}</Text>
+                </View>
+              )}
+
+              <View style={styles.textContainer}>
+                <View style={styles.row}>
+                  <Text style={styles.name}>{item.name}</Text>
+                  <Text style={styles.date}>{formatDate(item.date)}</Text>
+                </View>
+                <Text numberOfLines={1} style={styles.message}>
+                  {item.lastMessage || "Aucun message pour le moment"}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          )}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          contentContainerStyle={{ paddingBottom: 90 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#00A884"
+              colors={["#00A884", "#25D366"]}
+              progressBackgroundColor="#202C33"
+              titleColor="#8696A0"
+              title="Actualisation..."
+            />
+          }
+        />
+
+        <Logout />
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
     backgroundColor: WhatsAppColors.background,
+  },
+  container: {
+    flex: 1,
     paddingHorizontal: 10,
+    paddingTop: Platform.OS === 'ios' ? 10 : StatusBar.currentHeight,
   },
   loaderContainer: {
     flex: 1,
-    backgroundColor: WhatsAppColors.background,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -248,17 +273,5 @@ const styles = StyleSheet.create({
   separator: {
     height: 0.3,
     backgroundColor: WhatsAppColors.border,
-  },
-  fab: {
-    position: "absolute",
-    bottom: 40,
-    right: 20,
-    backgroundColor: "#00A884",
-    width: 55,
-    height: 55,
-    borderRadius: 27.5,
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 5,
   },
 });

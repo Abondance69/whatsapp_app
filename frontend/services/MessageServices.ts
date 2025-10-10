@@ -1,5 +1,4 @@
 import Services from "./Services";
-import { config } from "@/config";
 
 export default class MessageServices extends Services {
   async getMessage(id: string) {

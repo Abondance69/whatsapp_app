@@ -23,15 +23,50 @@ export default function RootLayout() {
                 default: 'fade',
               }),
               contentStyle: { backgroundColor: WhatsAppColors.background },
+              presentation: 'card',
+              gestureEnabled: true,
             }}
           >
-            <Stack.Screen name="splash/index" options={{ headerShown: false }} />
-            <Stack.Screen name="auth/login" options={{ headerShown: false }} />
-            <Stack.Screen name="auth/register" options={{ headerShown: false }} />
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />
+            <Stack.Screen 
+              name="splash/index" 
+              options={{ 
+                headerShown: false,
+                animation: 'fade',
+              }} 
+            />
+            <Stack.Screen 
+              name="auth/login" 
+              options={{ 
+                headerShown: false,
+                animation: 'slide_from_bottom',
+              }} 
+            />
+            <Stack.Screen 
+              name="auth/register" 
+              options={{ 
+                headerShown: false,
+                animation: 'slide_from_bottom',
+              }} 
+            />
+            <Stack.Screen 
+              name="(tabs)" 
+              options={{ 
+                headerShown: false,
+              }} 
+            />
+            <Stack.Screen 
+              name="chat/[id]" 
+              options={{ 
+                headerShown: false,
+                animation: 'slide_from_right',
+              }} 
+            />
           </Stack>
-          <StatusBar style="light" />
+          <StatusBar 
+            style="light" 
+            backgroundColor={WhatsAppColors.background}
+            translucent={false}
+          />
           <Toast />
         </ThemeProvider>
       </AuthProvider>

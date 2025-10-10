@@ -30,14 +30,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   }, []);
 
   useEffect(() => {
-    if (loading) return; // attend le check
+    if (loading) return;
     const inAuthGroup = segments[0] === "auth";
 
     if (!isAuthenticated && !inAuthGroup) {
-      // 🚫 Pas connecté → redirige vers login
       router.replace("/auth/login");
     } else if (isAuthenticated && inAuthGroup) {
-      // ✅ Déjà connecté → redirige vers l’app
       router.replace("/(tabs)");
     }
   }, [loading, isAuthenticated, segments]);

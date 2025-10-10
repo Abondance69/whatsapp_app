@@ -1,10 +1,11 @@
 import { WhatsAppColors } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useMessage } from '@/hooks/useMessage';
 import { formatDate } from '@/utils';
 import MessageInput from '@/components/ui/Input/MessageInput';
+import AudioPlayer from '@/components/ui/AudioPlayer/AudioPlayer';
 import {
   FlatList,
   Image,
@@ -13,6 +14,9 @@ import {
   TouchableOpacity,
   View,
   ActivityIndicator,
+  RefreshControl,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MessageServices from '@/services/MessageServices';
@@ -20,9 +24,11 @@ import MessageServices from '@/services/MessageServices';
 export default function ChatScreen() {
   const { id: chatId } = useLocalSearchParams();
   const router = useRouter();
+  const flatListRef = useRef<FlatList>(null);
 
-  const { data: message, isLoading, isError } = useMessage(chatId);
+  const { data: message, isLoading, isError, refetch } = useMessage(chatId);
   const [messages, setMessages] = useState<any[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
   const [discussion, setDiscussion] = useState({
     firstname: 'Utilisateur',
     avatar: 'https://cdn-icons-png.flaticon.com/512/147/147144.png',
@@ -43,7 +49,25 @@ export default function ChatScreen() {
         lastSeen: new Date(),
       }
     );
+    setTimeout(() => scrollToBottom(), 100);
   }, [message]);
+
+  const scrollToBottom = () => {
+    if (flatListRef.current && messages.length > 0) {
+      flatListRef.current.scrollToEnd({ animated: true });
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refetch();
+    } catch (error) {
+      console.error("Erreur lors du rafraîchissement:", error);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const handleSendMessage = async ({ text, file }: { text?: string; file?: any }) => {
     try {
@@ -60,24 +84,19 @@ export default function ChatScreen() {
         } as any);
       }
 
-      // 🔍 Vérification avant envoi
-      console.log('✅ ChatID:', chatId);
-      console.log('✅ Text:', text);
-      console.log('✅ File:', file);
-      console.log('✅ FormData:', formData);
-
       const messageServices = new MessageServices();
       const response = await messageServices.sendMessage(formData);
 
       if (response?.message) {
         setMessages((prev) => [...prev, response?.message]);
+        setTimeout(() => scrollToBottom(), 100);
       }
     } catch (error: any) {
       console.error("Erreur d'envoi :", error.message);
     }
   };
 
-  if (isLoading) {
+  if (isLoading && !refreshing) {
     return (
       <SafeAreaView style={styles.container}>
         <ActivityIndicator size="large" color="#00A884" style={{ flex: 1 }} />
@@ -86,78 +105,99 @@ export default function ChatScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* ✅ HEADER */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={22} color="#fff" />
-        </TouchableOpacity>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+      >
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+            <Ionicons name="arrow-back" size={22} color="#fff" />
+          </TouchableOpacity>
 
-        <Image source={{ uri: discussion.avatar }} style={styles.avatar} />
-        <View style={styles.headerTextContainer}>
-          <Text style={styles.name}>{`${discussion.firstname} ${discussion.lastname}`}</Text>
-          <Text style={styles.status}>
-            {discussion.online ? 'en ligne' : `vu ${formatDate(discussion?.lastSeen)}`}
-          </Text>
+          <Image source={{ uri: discussion.avatar }} style={styles.avatar} />
+          <View style={styles.headerTextContainer}>
+            <Text style={styles.name}>{`${discussion.firstname} ${discussion.lastname}`}</Text>
+            <Text style={styles.status}>
+              {discussion.online ? 'en ligne' : `vu ${formatDate(discussion?.lastSeen)}`}
+            </Text>
+          </View>
+
+          <View style={styles.headerIcons}>
+            <Ionicons name="videocam-outline" size={22} color="#fff" style={styles.icon} />
+            <Ionicons name="call-outline" size={22} color="#fff" style={styles.icon} />
+            <Ionicons name="ellipsis-vertical" size={20} color="#fff" />
+          </View>
         </View>
 
-        <View style={styles.headerIcons}>
-          <Ionicons name="videocam-outline" size={22} color="#fff" style={styles.icon} />
-          <Ionicons name="call-outline" size={22} color="#fff" style={styles.icon} />
-          <Ionicons name="ellipsis-vertical" size={20} color="#fff" />
-        </View>
-      </View>
-
-      {/* ✅ LISTE DES MESSAGES */}
-      <FlatList
-        data={messages}
-        keyExtractor={(item: any, index) => item?._id?.toString?.() ?? `${index}`}
-        contentContainerStyle={{ padding: 10 }}
-        renderItem={({ item }: any) => (
-          <View
-            style={[
-              styles.messageWrapper,
-              item.isAuthor ? styles.rightAlign : styles.leftAlign,
-            ]}
-          >
+        <FlatList
+          ref={flatListRef}
+          data={messages}
+          keyExtractor={(item: any, index) => item?._id?.toString?.() ?? `${index}`}
+          contentContainerStyle={{ padding: 10, flexGrow: 1 }}
+          onContentSizeChange={scrollToBottom}
+          onLayout={scrollToBottom}
+          renderItem={({ item }: any) => (
             <View
               style={[
-                styles.bubble,
-                item.isAuthor ? styles.myMessage : styles.theirMessage,
+                styles.messageWrapper,
+                item.isAuthor ? styles.rightAlign : styles.leftAlign,
               ]}
             >
-              {item.text ? (
-                <Text style={styles.messageText}>{item.text}</Text>
-              ) : null}
+              <View
+                style={[
+                  styles.bubble,
+                  item.isAuthor ? styles.myMessage : styles.theirMessage,
+                ]}
+              >
+                {/* 💬 Message texte */}
+                {item.text ? (
+                  <Text style={styles.messageText}>{item.text}</Text>
+                ) : null}
 
-              {/* 📸 Fichier image */}
-              {item.fileUrl && item.fileType === 'image' && (
-                <Image
-                  source={{ uri: item.fileUrl }}
-                  style={{ width: 200, height: 200, borderRadius: 8, marginTop: 4 }}
-                  resizeMode="cover"
-                />
-              )}
+                {item.fileUrl && item.fileType === 'image' && (
+                  <Image
+                    source={{ uri: item.fileUrl }}
+                    style={{ width: 200, height: 200, borderRadius: 8, marginTop: 4 }}
+                    resizeMode="cover"
+                  />
+                )}
 
-              <Text style={styles.time}>
-                {new Date(item.createdAt).toLocaleTimeString('fr-FR', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </Text>
+                {item.fileUrl && item.fileType === 'audio' && (
+                  <AudioPlayer audioUrl={item.fileUrl} isMyMessage={item.isAuthor} />
+                )}
+
+                <Text style={styles.time}>
+                  {new Date(item.createdAt).toLocaleTimeString('fr-FR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </Text>
+              </View>
             </View>
-          </View>
-        )}
-      />
+          )}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#00A884"
+              colors={["#00A884", "#25D366"]}
+              progressBackgroundColor="#202C33"
+              titleColor="#8696A0"
+              title="Actualisation des messages..."
+            />
+          }
+        />
 
-      {/* ✅ BARRE D’ENVOI */}
-      <MessageInput onSend={handleSendMessage} />
+        <MessageInput onSend={handleSendMessage} />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: WhatsAppColors.background },
+  container: { flex: 1, backgroundColor: WhatsAppColors.background, marginBottom: 40 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

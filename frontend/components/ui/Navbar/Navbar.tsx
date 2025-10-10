@@ -1,28 +1,27 @@
 import { WhatsAppColors } from '@/constants/theme';
 import { usePathname } from 'expo-router';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function Navbar() {
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
 
-  // ne pas afficher la navbar dans un chat
   const isChatScreen = pathname.startsWith('/chat/');
   if (isChatScreen) return null;
 
-  // liste des pages principales
   const tabs = [
     { title: 'Discussions', path: '/' },
     { title: 'Actus', path: '/actus' },
     { title: 'Appels', path: '/appels' },
   ];
 
-  // titre dynamique selon la page
   const currentTitle =
     tabs.find((tab) => tab.path === pathname)?.title || 'Discussions';
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top + 10 }]}>
       <Text style={styles.title}>{currentTitle}</Text>
     </View>
   );
@@ -31,15 +30,21 @@ export default function Navbar() {
 const styles = StyleSheet.create({
   container: {
     backgroundColor: WhatsAppColors.card,
-    paddingTop: 42,
     paddingHorizontal: 20,
     paddingBottom: 14,
     borderBottomColor: WhatsAppColors.border,
     borderBottomWidth: 0.4,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 2,
+      },
+      android: {
+        elevation: 6,
+      },
+    }),
   },
   title: {
     color: WhatsAppColors.text,

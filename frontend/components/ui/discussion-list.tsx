@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useChats } from '@/hooks/useChat';
 import React, { useState } from 'react';
+import Logout from './Logout/Logout';
 import {
   FlatList,
   Image,
@@ -30,7 +31,6 @@ export default function DiscussionsScreen() {
 
   return (
     <View style={styles.container}>
-      {/* 🔍 Barre de recherche */}
       <View style={styles.searchContainer}>
         <Ionicons name="search-outline" size={20} color="#8696A0" />
         <TextInput
@@ -42,7 +42,6 @@ export default function DiscussionsScreen() {
         />
       </View>
 
-      {/* 🔘 Filtres */}
       <View style={styles.filters}>
         {filters.map((filter) => (
           <TouchableOpacity
@@ -65,7 +64,6 @@ export default function DiscussionsScreen() {
         ))}
       </View>
 
-      {/* 💬 Liste des discussions */}
       <FlatList
         data={filteredDiscussions}
         keyExtractor={(item) => item.id}
@@ -90,14 +88,10 @@ export default function DiscussionsScreen() {
         contentContainerStyle={{ paddingBottom: 90 }}
       />
 
-      {/* 🟢 Bouton flottant */}
-      <TouchableOpacity style={styles.fab}>
-        <Ionicons name="chatbubble-ellipses" size={26} color="#fff" />
-      </TouchableOpacity>
+      <Logout />
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -179,17 +173,5 @@ const styles = StyleSheet.create({
   separator: {
     height: 0.3,
     backgroundColor: WhatsAppColors.border,
-  },
-  fab: {
-    position: 'absolute',
-    bottom: 85,
-    right: 20,
-    backgroundColor: '#00A884',
-    width: 55,
-    height: 55,
-    borderRadius: 27.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 5,
   },
 });

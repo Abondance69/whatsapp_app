@@ -4,8 +4,8 @@ import type { StateCreator } from "zustand";
 let create: any;
 let persist: any;
 
+// web
 if (Platform.OS === "web") {
-  // ✅ Version simplifiée du store pour le web
   create = (fn: any) => {
     let state: any;
     const setState = (partial: any) => {
@@ -25,17 +25,16 @@ if (Platform.OS === "web") {
     return (selector: any = (s: any) => s) => selector(state);
   };
 
-  // persist n’existe pas sur web → on le désactive
+  // persist désactivé
   persist = (_config: StateCreator<any>, _options?: any) => _config;
 } else {
-  // ✅ Mobile : Zustand réel
+  // Mobile
   const zustand = require("zustand");
   const middleware = require("zustand/middleware");
   create = zustand.create;
   persist = middleware.persist;
 }
 
-// -------------------- Types --------------------
 type User = {
   id: string;
   name: string;
@@ -51,7 +50,6 @@ type AuthState = {
   logout: () => void;
 };
 
-// -------------------- Store Zustand --------------------
 export const useAuthStore = create(
   persist(
     (set: any) => ({
